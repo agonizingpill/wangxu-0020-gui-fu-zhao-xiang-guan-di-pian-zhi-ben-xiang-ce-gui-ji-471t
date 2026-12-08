@@ -5,14 +5,18 @@ def seed(conn):
     with conn.cursor() as cursor:
         cursor.executemany(
             "INSERT INTO photo_accessions(accession,donor_batch,can_rebind) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
-            [("ACC-HUAI", "Huai Road studio lot 14", True), ("ACC-LOAN", "Temporary studio loan", False)],
+            [("ACC-HUAI", "Huai Road studio lot 14", True), ("ACC-LOAN", "Temporary studio loan", False),
+             ("ACC-BAL", "Huai Road split contact-sheet lot", True)],
         )
         cursor.executemany(
             "INSERT INTO film_sleeves(sleeve,accession,max_frames) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
-            [("FILM-14A", "ACC-HUAI", 36), ("FILM-14B", "ACC-HUAI", 36), ("FILM-LOAN", "ACC-LOAN", 24)],
+            [("FILM-14A", "ACC-HUAI", 36), ("FILM-14B", "ACC-HUAI", 36), ("FILM-LOAN", "ACC-LOAN", 24),
+             ("FILM-SPLIT", "ACC-BAL", 24)],
         )
         volumes = [("VOL-STREET", "ACC-HUAI", "Street album"), ("VOL-INTERIOR", "ACC-HUAI", "Interior album"),
-                   ("VOL-LOAN-A", "ACC-LOAN", "Loan album A"), ("VOL-LOAN-B", "ACC-LOAN", "Loan album B")]
+                   ("VOL-LOAN-A", "ACC-LOAN", "Loan album A"), ("VOL-LOAN-B", "ACC-LOAN", "Loan album B"),
+                   ("VOL-SPLIT-SMALL", "ACC-BAL", "Split booklet (four proofs)"),
+                   ("VOL-SPLIT-BIG", "ACC-BAL", "Split volume (sixteen proofs)")]
         cursor.executemany(
             "INSERT INTO album_volumes(volume,accession,spine_label) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
             volumes,
@@ -27,6 +31,15 @@ def seed(conn):
             for i in range(9):
                 proofs.append((f"PROOF-{typ}-{i:02}", volume, start + i, start + i * .7,
                                100 - start + (i % 4) * 2, start + (i % 3) - 1))
+        # One split print run mounted across two booklets: the small booklet holds
+        # four prints and the large volume sixteen, which biases raw nearest-neighbour
+        # ranking toward the large volume until prior balancing is applied.
+        for volume, count, start, typ in [("VOL-SPLIT-SMALL", 4, 60, "BS"),
+                                          ("VOL-SPLIT-BIG", 16, 30, "BB")]:
+            for i in range(count):
+                proofs.append((f"PROOF-{typ}-{i:02}", volume, start + (i % 5) * 2,
+                               start + (i % 4) * 1.5, 100 - start + (i % 3) * 3,
+                               start + (i % 2) * 4 - 2))
         cursor.executemany(
             "INSERT INTO known_contact_proofs(proof,volume,midpoint,spread,horizon,border) "
             "VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
@@ -41,5 +54,6 @@ def seed(conn):
                 ("FILM-14B", 1, "SCAN-STREET-019", 55, 53.5, 52, 51),
                 ("FILM-14B", 2, "SCAN-NOISE-020", 0, 100, 0, 100),
                 ("FILM-LOAN", 1, "SCAN-TEMP-001", 54, 52.8, 50, 50),
+                ("FILM-SPLIT", 1, "SCAN-SPLIT-001", 62, 33, 16, 28),
             ],
         )

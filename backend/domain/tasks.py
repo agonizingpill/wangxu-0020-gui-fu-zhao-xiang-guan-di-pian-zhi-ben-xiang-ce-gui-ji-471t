@@ -6,4 +6,6 @@ from domain import match_sheets
 def run(conn, kind, payload):
     if kind == "match_negative":
         return match_sheets.run(conn, payload["sleeve"], payload["frame"])
+    if kind == "match_review":
+        return match_sheets.run_review(conn, payload["sleeve"])
     raise DomainError(422, "Unknown photo collection task")
